@@ -25,7 +25,7 @@ add_library(clinic_core
 target_include_directories(clinic_core PUBLIC include)
 
 # Console app (temporary front end until the GUI is ready).
-add_executable(clinic src/main.cpp)
+add_executable(clinic app/main.cpp)
 target_link_libraries(clinic PRIVATE clinic_core)
 
 # Unit tests: run with  ctest --test-dir build  or  ./build/clinic_tests

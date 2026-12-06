@@ -1,117 +1,98 @@
 # Clinic Scheduler
 
-C++ class project for Object Oriented Programming: a tool for an office admin to manage patients, doctors and appointments.
+A C++ program for a small medical office. The office admin uses it to keep track of patients, doctors and appointments, to bill patients, and to see the month's revenue.
+
+Object Oriented Programming final project.
+
+## How to run it
+
+You only need a C++ compiler that supports C++17 (g++ or clang). Nothing else needs to be installed.
+
+From the project folder:
+
+**Run the program**
+```
+g++ -std=c++17 -Iinclude src/*.cpp app/main.cpp -o clinic
+./clinic
+```
+
+**Run the tests**
+```
+g++ -std=c++17 -Iinclude src/*.cpp tests/test_main.cpp -o clinic_tests
+./clinic_tests
+```
+
+The program starts with two sample doctors and two sample patients, so every menu option has something to show. The tests print `PASS` for each of the 35 tests, then `35 tests, 356 checks, 0 failure(s)`.
+
+On Windows, use the same commands in a terminal with g++ installed (for example MinGW), and run `clinic.exe`. In Visual Studio, add every file in `src` plus `app/main.cpp` to an empty C++ project, add the `include` folder to the include directories, and set the language standard to C++17.
 
 ## The problem
-A small medical office needs one place to keep track of its patients, its doctors and the appointment calendar. The admin needs to add patients, assign them to doctors, book appointments without overbooking a doctor, look people up by name or date, see the month's revenue, and save everything between sessions.
 
-## Classes
+A small medical office needs one place to manage its patients, its doctors and its appointment calendar. The admin has to:
 
-| Class | File | What it does |
-|---|---|---|
-| `Person` | `Person.h/.cpp` | Abstract base class: name and address, plus pure virtual `display()` and `role()`. |
-| `Patient` | `Patient.h/.cpp` | Inherits `Person`. Patient number, condition, insurance, amount due, age, height, weight, last/next appointment, assigned doctor. `addCharge()` and `makePayment()` handle the bill. |
-| `Doctor` | `Doctor.h/.cpp` | Inherits `Person`. License (unique), specialty, the procedures this doctor can do, list of patients, `listPatients()`. |
-| `Event` | `Event.h/.cpp` | One appointment: patient, doctor, date, time and procedure. |
-| `Procedure` | `Procedure.h/.cpp` | The procedures the office offers. Names and prices use a `switch`. |
-| `Roster<T, Capacity>` | `Roster.h` | Template fixed-size array used for patients (100), doctors (20) and events (500). Throws `RosterFullError` when full. |
-| `Clinic` | `Clinic.h/.cpp` | Manager class that owns everything. All GUI buttons call `Clinic` methods. |
-| `Date` | `Date.h/.cpp` | Year/month/day with validation (leap years) and `YYYY-MM-DD` parsing. |
-| `Time` | `ClockTime.h/.cpp` | Hour and minute (24-hour) with `HH:MM` parsing. |
-| `mergeSort` | `Sort.h` | Recursive merge sort used for sorting patients by name and events by date. |
-| Exceptions | `Exceptions.h` | `ClinicError` and its subclasses `RosterFullError`, `ScheduleFullError`, `InvalidInputError`, `FileError`. |
-| Input helpers | `InputUtils.h/.cpp` | `readInt`, `readDouble`, `readLine`, `readDate`, `readTime`: keep asking until the input is valid. |
+- add patients and doctors, and assign each patient a doctor
+- book appointments without double-booking a doctor or overloading their day
+- book each doctor only for the procedures they actually do
+- charge patients for their appointments and record payments
+- look people up by name and appointments by date
+- see the office's revenue for a month
+- save everything and load it again next time
 
-## Where each course topic is used
+The office has a fixed capacity: up to 100 patients, 20 doctors and 500 appointments.
+
+## How it's built
+
+| Class | What it does |
+|---|---|
+| `Person` | Base class with a name and address. Patient and Doctor inherit from it. |
+| `Patient` | Patient number, condition, insurance, amount due, age, height, weight, appointments and assigned doctor |
+| `Doctor` | License, specialty, the procedures they can do, and their patients |
+| `Event` | One appointment: patient, doctor, date, time and procedure |
+| `Procedure` | The six procedures the office offers, with their prices |
+| `Clinic` | Holds everything and does all the work: booking, searching, sorting, revenue, saving and loading |
+| `Roster<T, Capacity>` | Template fixed-size array that holds the patients, doctors and appointments |
+| `Date`, `Time` | Appointment date and time |
+
+Full details of every class and method are in [`docs/API.md`](docs/API.md).
+
+## Course topics used
 
 | Topic | Where |
 |---|---|
-| Data types | primitives (`int`, `double`, `bool`, `char`), literals, composite types (`std::string`, the `Date` and `Time` structs, the `Procedure` enum, vectors) |
-| Decisions | `if` throughout; `switch` (below) |
-| Loops | `for` throughout; `while` in `mergeSort` and file loading; `do/while` (below) |
-| Functions | free functions such as `procedureCost`, `mergeSort` and the input helpers, plus every class method |
-| Classes and objects | every class above |
+| Data types | `int`, `double`, `bool`, `char`, literals, `std::string`, the `Date` and `Time` structs, the `Procedure` enum, vectors |
+| Decisions | `if` throughout; `switch` for procedure names and prices, days in a month, and the menu |
+| Loops | `for` throughout; `while` in the merge sort and file loading; `do/while` for input checking and the menu |
+| Arrays | `Roster` stores everything in a fixed-size C++ array |
+| Functions | `procedureCost`, `mergeSort`, the input helpers, and every class method |
+| Classes | every class in the table above |
 | Inheritance | `Patient` and `Doctor` inherit from `Person` |
-| Polymorphism | virtual `display()`/`role()`; `Clinic::directory()` and `operator<<` call them through `Person*` |
-| Templates | `Roster<T, Capacity>`, `mergeSort<T, Less>` |
-| Arrays | `Roster` stores items in a plain C++ array |
-| Exceptions | `Exceptions.h`; thrown by `Clinic`, `Roster`, `Patient`, `Date::fromString`, `Time::fromString`, `procedureFromInt` |
-| Recursion | `mergeSort` in `Sort.h`; monthly revenue (`revenueFrom` in `Clinic.cpp`) |
-| `switch` | `procedureName`, `procedureCost` in `Procedure.cpp`; `Date::daysInMonth`; the menu in `main.cpp` |
-| `do/while` | input helpers in `InputUtils.cpp`; the main menu loop |
-| File operations | `Clinic::save` / `Clinic::load` |
-| User interface | console menu in `main.cpp` now; GUI to follow |
-
-## Using the Clinic class (for the GUI)
-
-```cpp
-Clinic clinic;
-Doctor& lee = clinic.addDoctor("Lee", "40 Spring St", "GA-20987", "Cardiology",
-                               {Procedure::Consultation, Procedure::XRay});
-Patient& jane = clinic.addPatient("Jane Doe", "5 Oak Ave", "Hypertension", "Aetna", 54, 65, 160);
-clinic.assignDoctor(jane, lee);
-clinic.scheduleAppointment(jane, lee, {2026, 12, 1}, {9, 30}, Procedure::Consultation);
-jane.getAmountDue();   // 200.00, added automatically when booked
-jane.makePayment(50);
-
-for (Patient* p : clinic.listPatients()) printArea << p->display();   // "List Patients"
-for (Event* e : clinic.listCalendar())   printArea << e->toString();  // "List Calendar"
-clinic.searchByName("jan");               // "Search by Name"
-clinic.searchByDate({2026, 12, 1});       // "Search by Date"
-clinic.monthlyRevenue(2026, 12);
-clinic.save("data");  clinic.load("data");
-```
-
-Wrap calls in `try { ... } catch (const ClinicError& e) { showMessage(e.what()); }`. Every error message is written to be shown to the user.
-
-Pointers returned by `Clinic` stay valid until `load()` or `clear()` is called.
-
-## Save files
-`save(folder)` writes three text files, one record per line, fields separated by `|`:
-
-- `doctors.txt`: `name|address|license|specialty|procedureNumbers` (e.g. `0,2,4`)
-- `patients.txt`: `id|name|address|condition|insurance|amountDue|age|height|weight|last|next|doctorLicense`
-- `events.txt`: `patientId|doctorLicense|date|time|procedureNumber`
-
-Procedure numbers: 0 Checkup ($120), 1 Consultation ($200), 2 Blood test ($85), 3 X-ray ($250), 4 Vaccination ($60), 5 Surgery ($1500).
+| Polymorphism | virtual `display()` and `role()`, called through `Person*` in `Clinic::directory()` |
+| Templates | `Roster<T, Capacity>` and `mergeSort` |
+| Recursion | the merge sort (`Sort.h`) and the monthly revenue total (`Clinic.cpp`) |
+| Exceptions | `ClinicError` and its subclasses for full schedules, bad input and file problems |
+| File operations | `Clinic::save` and `Clinic::load` |
+| User interface | console menu in `app/main.cpp`; GUI to follow |
 
 ## Rules the program enforces
-- Up to 100 patients, 20 doctors and 500 appointments.
-- A doctor can have at most 8 appointments per day, and only one at any given time.
+
+- A doctor can't have two appointments at the same time, or more than 8 in one day.
 - A doctor can only be booked for procedures on their list.
-- Booking an appointment adds its price to the patient's amount due. A payment can't be more than the patient owes.
-- Doctor licenses must be unique.
-- Age 0 to 130, height 0 to 120 inches, weight 0 to 1500 pounds.
-- Text fields can't contain `|` or line breaks.
+- Booking an appointment adds its price to the patient's bill. A payment can't be more than the patient owes.
+- Doctor license numbers must be unique.
+- Ages, heights, weights, dates and times are checked when they're entered.
 
-## Build and run
+## Testing
+
+35 tests with 356 checks, all passing, cover 97% of the code. See [`docs/TEST_REPORT.md`](docs/TEST_REPORT.md) for what each test checks and the full coverage report.
+
+## Project layout
+
 ```
-cmake -S . -B build
-cmake --build build
-./build/clinic          # console app
-./build/clinic_tests    # unit tests
+include/   header files (.h) for every class
+src/       class code (.cpp)
+app/       main.cpp: the console menu
+tests/     test_main.cpp: the unit tests
+docs/      API reference and test report
 ```
 
-## Tests and coverage
-`tests/test_main.cpp` has 35 tests (356 checks) and needs no outside library. To measure coverage (needs `gcovr`, `pip install gcovr`):
-```
-cmake -S . -B build -DCLINIC_COVERAGE=ON
-cmake --build build
-./build/clinic_tests
-gcovr -r . --filter src/ --filter include/ --exclude src/main.cpp build
-```
-Current line coverage of the classes: **97%**. See [`docs/TEST_REPORT.md`](docs/TEST_REPORT.md) for the full report. (`main.cpp` is excluded because it's only the console front end.)
-
-## Documentation
-- [`docs/API.md`](docs/API.md): every class and public method, with parameters, return values and exceptions
-- [`docs/TEST_REPORT.md`](docs/TEST_REPORT.md): what each test checks, the results, and code coverage
-
-## Git workflow
-1. `git clone <repo url>` (first time only)
-2. `git pull` before you start working
-3. Make your changes
-4. `git add .`
-5. `git commit -m "what you changed"`
-6. `git push`
-
-Tip: work on different files at the same time to avoid merge conflicts. GitHub Desktop is an easy alternative to the command line.
+`CMakeLists.txt` is included for anyone who prefers CMake or an IDE that uses it (such as CLion). It isn't needed to build or run the program.

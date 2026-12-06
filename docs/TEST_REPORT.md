@@ -13,20 +13,13 @@
 
 ## How to run the tests
 
-Without CMake (one line):
+From the project folder:
 ```
-g++ -std=c++17 -Iinclude tests/test_main.cpp $(ls src/*.cpp | grep -v main) -o clinic_tests
+g++ -std=c++17 -Iinclude src/*.cpp tests/test_main.cpp -o clinic_tests
 ./clinic_tests
 ```
 
-With CMake:
-```
-cmake -S . -B build
-cmake --build build
-ctest --test-dir build      # or ./build/clinic_tests
-```
-
-The test program prints `PASS` or `FAIL` for each test case, with the number of checks it made, and then a summary line. It exits with code 0 if everything passed and 1 if anything failed, so CTest and other tools can tell the result. A failed check prints the test name, the line number and the condition that failed.
+The test program prints `PASS` or `FAIL` for each test case, with the number of checks it made, and then a summary line. It exits with code 0 if everything passed and 1 if anything failed. A failed check prints the test name, the line number and the condition that failed.
 
 ## How the tests are written
 
@@ -197,16 +190,15 @@ Sixteen of the nineteen files have 100% coverage.
 
 ### What is excluded
 
-`src/main.cpp` is left out of the coverage figure. It is only the temporary console menu: it reads from the keyboard and calls the `Clinic` methods tested above. The input checking it relies on is in `InputUtils.cpp`, which is fully tested.
+`app/main.cpp` is not part of the coverage figure. It is only the console menu: it reads from the keyboard and calls the `Clinic` methods tested above. The input checking it relies on is in `InputUtils.cpp`, which is fully tested.
 
 ### Reproducing the coverage numbers
 
-Needs gcovr (`pip install gcovr`):
+Needs gcovr (`pip install gcovr`). On Linux with g++:
 ```
-cmake -S . -B build -DCLINIC_COVERAGE=ON
-cmake --build build
-./build/clinic_tests
-gcovr -r . --filter src/ --filter include/ --exclude src/main.cpp build
+g++ -std=c++17 --coverage -Iinclude src/*.cpp tests/test_main.cpp -o clinic_tests
+./clinic_tests
+gcovr -r . --filter src/ --filter include/
 ```
 
-For a web page version, add `--html-details coverage.html` to the last command.
+For a web page version, add `--html-details coverage.html` to the last command. On a Mac, add `--gcov-executable "xcrun llvm-cov gcov"` to the gcovr command.

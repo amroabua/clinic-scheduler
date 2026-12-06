@@ -17,3 +17,5 @@ clinic_tests
 /events.txt
 *.gcda
 *.gcno
+*.gcov
+coverage*.html
