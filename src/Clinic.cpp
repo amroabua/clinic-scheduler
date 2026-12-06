@@ -294,8 +294,6 @@ void Clinic::loadFiles(const std::string& folder) {
             std::string code;
             while (std::getline(list, code, ',')) procedures.push_back(procedureFromInt(toInt(code)));
             addDoctor(f[0], f[1], f[2], f[3], procedures);
-        } catch (const FileError&) {
-            throw;
         } catch (const ClinicError& e) {
             fail(e.what());
         } catch (const std::logic_error&) {

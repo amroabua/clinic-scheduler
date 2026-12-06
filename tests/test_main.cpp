@@ -771,12 +771,15 @@ TEST(input_read_time) {
 int main() {
     for (auto& [name, fn] : registry()) {
         currentTest = name;
+        int checksBefore = checks, failuresBefore = failures;
         try {
             fn();
         } catch (const std::exception& e) {
             ++failures;
             std::cout << "FAIL [" << name << "] unexpected exception: " << e.what() << '\n';
         }
+        std::cout << (failures == failuresBefore ? "PASS  " : "FAIL  ") << name
+                  << " (" << (checks - checksBefore) << " checks)\n";
     }
     std::cout << registry().size() << " tests, " << checks << " checks, "
               << failures << " failure(s)\n";

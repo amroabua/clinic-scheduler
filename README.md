@@ -100,7 +100,11 @@ cmake --build build
 ./build/clinic_tests
 gcovr -r . --filter src/ --filter include/ --exclude src/main.cpp build
 ```
-Current line coverage of the classes: **97%**. (`main.cpp` is excluded because it's only the console front end.)
+Current line coverage of the classes: **97%**. See [`docs/TEST_REPORT.md`](docs/TEST_REPORT.md) for the full report. (`main.cpp` is excluded because it's only the console front end.)
+
+## Documentation
+- [`docs/API.md`](docs/API.md): every class and public method, with parameters, return values and exceptions
+- [`docs/TEST_REPORT.md`](docs/TEST_REPORT.md): what each test checks, the results, and code coverage
 
 ## Git workflow
 1. `git clone <repo url>` (first time only)
