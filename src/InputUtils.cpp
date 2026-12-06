@@ -68,3 +68,18 @@ Date readDate(std::istream& in, std::ostream& out, const std::string& prompt) {
     } while (!ok);
     return date;
 }
+
+Time readTime(std::istream& in, std::ostream& out, const std::string& prompt) {
+    Time time;
+    bool ok = false;
+    do {
+        std::string text = readLine(in, out, prompt, false);
+        try {
+            time = Time::fromString(text);
+            ok = true;
+        } catch (const InvalidInputError& e) {
+            out << e.what() << '\n';
+        }
+    } while (!ok);
+    return time;
+}

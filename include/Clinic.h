@@ -11,6 +11,7 @@
 #include "Patient.h"
 #include "Person.h"
 #include "Roster.h"
+#include "ClockTime.h"
 
 // Manager class: owns every patient, doctor and appointment.
 // The GUI only needs to talk to this class. Every method that can fail
@@ -30,21 +31,25 @@ public:
     // ---- Adding data (GUI: "New Patient" etc.) ----
     // Throws InvalidInputError for bad data, RosterFullError when the office is full.
     Doctor& addDoctor(const std::string& name, const std::string& address,
-                      const std::string& license, const std::string& specialty);
+                      const std::string& license, const std::string& specialty,
+                      const std::vector<Procedure>& procedures);
     Patient& addPatient(const std::string& name, const std::string& address,
-                        const std::string& condition, int age, double heightIn, double weightLb);
+                        const std::string& condition, const std::string& insurance,
+                        int age, double heightIn, double weightLb);
 
     void assignDoctor(Patient& patient, Doctor& doctor);
 
-    // Books an appointment and updates the patient's next appointment.
-    // Throws InvalidInputError for a bad date, ScheduleFullError if the
-    // doctor is fully booked that day, RosterFullError if the calendar is full.
-    Event& scheduleAppointment(Patient& patient, Doctor& doctor,
-                               const Date& date, Procedure procedure);
+    // Books an appointment, adds its cost to the patient's amount due and
+    // updates the patient's next appointment.
+    // Throws InvalidInputError for a bad date/time or a procedure the doctor
+    // can't do, ScheduleFullError if the doctor is already booked at that
+    // time or has a full day, RosterFullError if the calendar is full.
+    Event& scheduleAppointment(Patient& patient, Doctor& doctor, const Date& date,
+                               const Time& time, Procedure procedure);
 
     // ---- Lists and searches (GUI buttons) ----
     std::vector<Patient*> listPatients();              // "List Patients", A-Z
-    std::vector<Event*> listCalendar();                // "List Calendar", by date
+    std::vector<Event*> listCalendar();                // "List Calendar", by date and time
     std::vector<Patient*> searchByName(const std::string& query);   // partial, any case
     std::vector<Event*> searchByDate(const Date& date);             // appointments that day
     std::vector<Event*> appointmentsFor(const Patient& patient);
@@ -59,6 +64,7 @@ public:
     Doctor* findDoctorByName(const std::string& name);
 
     int appointmentCount(const Doctor& doctor, const Date& date) const;
+    bool isBooked(const Doctor& doctor, const Date& date, const Time& time) const;
 
     // Total of all appointment costs in a month (computed recursively).
     double monthlyRevenue(int year, int month) const;

@@ -26,7 +26,7 @@ bool byName(const Patient* a, const Patient* b) {
 }
 
 bool byDate(const Event* a, const Event* b) {
-    return a->getDate() < b->getDate();
+    return a->isBefore(*b);   // date first, then time
 }
 
 // Recursion: total cost of the events in [first, first + count) that fall in year/month.
@@ -83,7 +83,8 @@ double toDouble(const std::string& text) {
 // ---------------- Adding data ----------------
 
 Doctor& Clinic::addDoctor(const std::string& name, const std::string& address,
-                          const std::string& license, const std::string& specialty) {
+                          const std::string& license, const std::string& specialty,
+                          const std::vector<Procedure>& procedures) {
     checkText(name, "Doctor name", true);
     checkText(address, "Address", false);
     checkText(license, "License", true);
@@ -93,21 +94,24 @@ Doctor& Clinic::addDoctor(const std::string& name, const std::string& address,
     if (doctors.isFull())
         throw RosterFullError("The office already has the maximum of " +
                               std::to_string(MAX_DOCTORS) + " doctors");
-    return doctors.add(Doctor(name, address, license, specialty));
+    return doctors.add(Doctor(name, address, license, specialty, procedures));
 }
 
 Patient& Clinic::addPatient(const std::string& name, const std::string& address,
-                            const std::string& condition, int age, double heightIn, double weightLb) {
+                            const std::string& condition, const std::string& insurance,
+                            int age, double heightIn, double weightLb) {
     checkText(name, "Patient name", true);
     checkText(address, "Address", false);
     checkText(condition, "Condition", false);
+    checkText(insurance, "Insurance", false);
     if (age < 0 || age > 130) throw InvalidInputError("Age must be between 0 and 130");
     if (heightIn <= 0 || heightIn > 120) throw InvalidInputError("Height must be between 0 and 120 inches");
     if (weightLb <= 0 || weightLb > 1500) throw InvalidInputError("Weight must be between 0 and 1500 pounds");
     if (patients.isFull())
         throw RosterFullError("The office already has the maximum of " +
                               std::to_string(MAX_PATIENTS) + " patients");
-    return patients.add(Patient(nextPatientId++, name, address, condition, age, heightIn, weightLb));
+    return patients.add(Patient(nextPatientId++, name, address, condition, insurance,
+                                age, heightIn, weightLb));
 }
 
 void Clinic::assignDoctor(Patient& patient, Doctor& doctor) {
@@ -116,16 +120,25 @@ void Clinic::assignDoctor(Patient& patient, Doctor& doctor) {
     doctor.addPatient(&patient);
 }
 
-Event& Clinic::scheduleAppointment(Patient& patient, Doctor& doctor,
-                                   const Date& date, Procedure procedure) {
+Event& Clinic::scheduleAppointment(Patient& patient, Doctor& doctor, const Date& date,
+                                   const Time& time, Procedure procedure) {
     if (!date.isValid())
         throw InvalidInputError("Invalid appointment date " + date.toString());
+    if (!time.isValid())
+        throw InvalidInputError("Invalid appointment time " + time.toString());
+    if (!doctor.canDo(procedure))
+        throw InvalidInputError("Dr. " + doctor.getName() + " doesn't do " + procedureName(procedure) +
+                                " (does: " + doctor.proceduresText() + ")");
+    if (isBooked(doctor, date, time))
+        throw ScheduleFullError("Dr. " + doctor.getName() + " already has an appointment on " +
+                                date.toString() + " at " + time.toString());
     if (appointmentCount(doctor, date) >= MAX_APPOINTMENTS_PER_DAY)
         throw ScheduleFullError("Dr. " + doctor.getName() + " is fully booked on " + date.toString());
     if (events.isFull())
         throw RosterFullError("The calendar is full (" + std::to_string(MAX_EVENTS) + " appointments)");
 
-    Event& event = events.add(Event(&patient, &doctor, date, procedure));
+    Event& event = events.add(Event(&patient, &doctor, date, time, procedure));
+    patient.addCharge(event.getCost());
     if (!patient.getNextAppointment().isSet() || date < patient.getNextAppointment())
         patient.setNextAppointment(date);
     if (!patient.getDoctor()) assignDoctor(patient, doctor);
@@ -206,25 +219,37 @@ int Clinic::appointmentCount(const Doctor& doctor, const Date& date) const {
     return count;
 }
 
+bool Clinic::isBooked(const Doctor& doctor, const Date& date, const Time& time) const {
+    for (const Event& e : events)
+        if (e.getDoctor() == &doctor && e.getDate() == date && e.getTime() == time) return true;
+    return false;
+}
+
 double Clinic::monthlyRevenue(int year, int month) const {
     return revenueFrom(events.begin(), events.size(), year, month);
 }
 
 // ---------------- Files ----------------
-// doctors.txt : name|address|license|specialty
-// patients.txt: id|name|address|condition|age|height|weight|last|next|doctorLicense
-// events.txt  : patientId|doctorLicense|date|procedureNumber
+// doctors.txt : name|address|license|specialty|procedureNumbers (e.g. 0,1,3)
+// patients.txt: id|name|address|condition|insurance|amountDue|age|height|weight|last|next|doctorLicense
+// events.txt  : patientId|doctorLicense|date|time|procedureNumber
 
 void Clinic::save(const std::string& folder) const {
     std::ofstream doctorFile = openForWrite(joinPath(folder, "doctors.txt"));
     for (const Doctor& d : doctors)
+    {
         doctorFile << d.getName() << '|' << d.getAddress() << '|'
-                   << d.getLicense() << '|' << d.getSpecialty() << '\n';
+                   << d.getLicense() << '|' << d.getSpecialty() << '|';
+        for (std::size_t i = 0; i < d.getProcedures().size(); ++i)
+            doctorFile << (i > 0 ? "," : "") << static_cast<int>(d.getProcedures()[i]);
+        doctorFile << '\n';
+    }
 
     std::ofstream patientFile = openForWrite(joinPath(folder, "patients.txt"));
     for (const Patient& p : patients)
         patientFile << p.getId() << '|' << p.getName() << '|' << p.getAddress() << '|'
-                    << p.getCondition() << '|' << p.getAge() << '|' << p.getHeight() << '|'
+                    << p.getCondition() << '|' << p.getInsurance() << '|'
+                    << p.getAmountDue() << '|' << p.getAge() << '|' << p.getHeight() << '|'
                     << p.getWeight() << '|' << p.getLastAppointment().toString() << '|'
                     << p.getNextAppointment().toString() << '|'
                     << (p.getDoctor() ? p.getDoctor()->getLicense() : "") << '\n';
@@ -232,7 +257,8 @@ void Clinic::save(const std::string& folder) const {
     std::ofstream eventFile = openForWrite(joinPath(folder, "events.txt"));
     for (const Event& e : events)
         eventFile << e.getPatient()->getId() << '|' << e.getDoctor()->getLicense() << '|'
-                  << e.getDate().toString() << '|' << static_cast<int>(e.getProcedure()) << '\n';
+                  << e.getDate().toString() << '|' << e.getTime().toString() << '|'
+                  << static_cast<int>(e.getProcedure()) << '\n';
 }
 
 void Clinic::load(const std::string& folder) {
@@ -261,11 +287,19 @@ void Clinic::loadFiles(const std::string& folder) {
         ++lineNumber;
         if (line.empty()) continue;
         std::vector<std::string> f = split(line);
-        if (f.size() != 4) fail("expected 4 fields");
+        if (f.size() != 5) fail("expected 5 fields");
         try {
-            addDoctor(f[0], f[1], f[2], f[3]);
+            std::vector<Procedure> procedures;
+            std::istringstream list(f[4]);
+            std::string code;
+            while (std::getline(list, code, ',')) procedures.push_back(procedureFromInt(toInt(code)));
+            addDoctor(f[0], f[1], f[2], f[3], procedures);
+        } catch (const FileError&) {
+            throw;
         } catch (const ClinicError& e) {
             fail(e.what());
+        } catch (const std::logic_error&) {
+            fail("bad number");
         }
     }
 
@@ -276,17 +310,18 @@ void Clinic::loadFiles(const std::string& folder) {
         ++lineNumber;
         if (line.empty()) continue;
         std::vector<std::string> f = split(line);
-        if (f.size() != 10) fail("expected 10 fields");
+        if (f.size() != 12) fail("expected 12 fields");
         try {
             int id = toInt(f[0]);
             if (id <= 0 || findPatient(id)) fail("bad or duplicate patient id");
             nextPatientId = id;
-            Patient& p = addPatient(f[1], f[2], f[3], toInt(f[4]), toDouble(f[5]), toDouble(f[6]));
-            p.setLastAppointment(Date::fromString(f[7]));
-            p.setNextAppointment(Date::fromString(f[8]));
-            if (!f[9].empty()) {
-                Doctor* d = findDoctor(f[9]);
-                if (!d) fail("unknown doctor license " + f[9]);
+            Patient& p = addPatient(f[1], f[2], f[3], f[4], toInt(f[6]), toDouble(f[7]), toDouble(f[8]));
+            p.addCharge(toDouble(f[5]));
+            p.setLastAppointment(Date::fromString(f[9]));
+            p.setNextAppointment(Date::fromString(f[10]));
+            if (!f[11].empty()) {
+                Doctor* d = findDoctor(f[11]);
+                if (!d) fail("unknown doctor license " + f[11]);
                 assignDoctor(p, *d);
             }
         } catch (const FileError&) {
@@ -308,7 +343,7 @@ void Clinic::loadFiles(const std::string& folder) {
         ++lineNumber;
         if (line.empty()) continue;
         std::vector<std::string> f = split(line);
-        if (f.size() != 4) fail("expected 4 fields");
+        if (f.size() != 5) fail("expected 5 fields");
         try {
             Patient* p = findPatient(toInt(f[0]));
             Doctor* d = findDoctor(f[1]);
@@ -316,9 +351,11 @@ void Clinic::loadFiles(const std::string& folder) {
             if (!d) fail("unknown doctor license " + f[1]);
             Date date = Date::fromString(f[2]);
             if (!date.isSet()) fail("missing date");
-            Procedure procedure = procedureFromInt(toInt(f[3]));
+            Time time = Time::fromString(f[3]);
+            Procedure procedure = procedureFromInt(toInt(f[4]));
             if (events.isFull()) fail("too many appointments");
-            events.add(Event(p, d, date, procedure));
+            // Added directly: the saved amount due already includes this charge.
+            events.add(Event(p, d, date, time, procedure));
         } catch (const FileError&) {
             throw;
         } catch (const ClinicError& e) {

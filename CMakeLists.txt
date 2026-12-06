@@ -13,6 +13,8 @@ endif()
 # All the classes, shared by the console app, the tests and (later) the GUI.
 add_library(clinic_core
     src/Date.cpp
+    src/ClockTime.cpp
+    src/Procedure.cpp
     src/Person.cpp
     src/Patient.cpp
     src/Doctor.cpp

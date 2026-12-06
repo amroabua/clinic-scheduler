@@ -5,6 +5,7 @@
 #include <ostream>
 #include <string>
 #include "Date.h"
+#include "ClockTime.h"
 
 // Console input helpers. Each keeps asking until the user types something
 // valid (course topic: do/while loops). They take the streams as
@@ -15,5 +16,6 @@ int readInt(std::istream& in, std::ostream& out, const std::string& prompt, int 
 double readDouble(std::istream& in, std::ostream& out, const std::string& prompt, double min, double max);
 std::string readLine(std::istream& in, std::ostream& out, const std::string& prompt, bool allowEmpty);
 Date readDate(std::istream& in, std::ostream& out, const std::string& prompt);
+Time readTime(std::istream& in, std::ostream& out, const std::string& prompt);
 
 #endif

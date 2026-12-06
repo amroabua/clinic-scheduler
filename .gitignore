@@ -4,6 +4,7 @@ cmake-build-*/
 *.obj
 *.exe
 clinic
+clinic_tests
 .vscode/
 .idea/
 .vs/
@@ -16,4 +17,3 @@ clinic
 /events.txt
 *.gcda
 *.gcno
-clinic_tests

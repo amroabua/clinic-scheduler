@@ -24,24 +24,26 @@ void printList(const std::vector<T*>& list) {
 }
 
 void seed(Clinic& clinic) {
-    Doctor& smith = clinic.addDoctor("Smith", "12 Peachtree St", "GA-10234", "Family Medicine");
-    Doctor& lee = clinic.addDoctor("Lee", "40 Spring St", "GA-20987", "Cardiology");
+    Doctor& smith = clinic.addDoctor("Smith", "12 Peachtree St", "GA-10234", "Family Medicine",
+                                     {Procedure::Checkup, Procedure::BloodTest, Procedure::Vaccination});
+    Doctor& lee = clinic.addDoctor("Lee", "40 Spring St", "GA-20987", "Cardiology",
+                                   {Procedure::Consultation, Procedure::XRay, Procedure::Surgery});
 
-    Patient& a = clinic.addPatient("Jane Doe", "5 Oak Ave", "Hypertension", 54, 65, 160);
-    Patient& b = clinic.addPatient("John Roe", "9 Elm St", "Annual checkup", 31, 70, 180);
+    Patient& a = clinic.addPatient("Jane Doe", "5 Oak Ave", "Hypertension", "Aetna", 54, 65, 160);
+    Patient& b = clinic.addPatient("John Roe", "9 Elm St", "Annual checkup", "", 31, 70, 180);
     clinic.assignDoctor(a, lee);
     clinic.assignDoctor(b, smith);
     a.setLastAppointment({2026, 10, 2});
-    clinic.scheduleAppointment(a, lee, {2026, 12, 1}, Procedure::Consultation);
-    clinic.scheduleAppointment(b, smith, {2026, 11, 20}, Procedure::Checkup);
-    clinic.scheduleAppointment(b, smith, {2026, 12, 3}, Procedure::BloodTest);
+    clinic.scheduleAppointment(a, lee, {2026, 12, 1}, {9, 30}, Procedure::Consultation);
+    clinic.scheduleAppointment(b, smith, {2026, 11, 20}, {14, 0}, Procedure::Checkup);
+    clinic.scheduleAppointment(b, smith, {2026, 12, 3}, {10, 15}, Procedure::BloodTest);
 }
 
-Procedure readProcedure() {
-    for (int i = 0; i < PROCEDURE_COUNT; ++i) {
-        Procedure p = procedureFromInt(i);
-        std::cout << "  " << i << ") " << procedureName(p) << " ($" << procedureCost(p) << ")\n";
-    }
+// Shows only the procedures this doctor can do.
+Procedure readProcedure(const Doctor& doctor) {
+    for (Procedure p : doctor.getProcedures())
+        std::cout << "  " << static_cast<int>(p) << ") " << procedureName(p)
+                  << " ($" << procedureCost(p) << ")\n";
     return procedureFromInt(readInt(std::cin, std::cout, "Procedure: ", 0, PROCEDURE_COUNT - 1));
 }
 
@@ -49,10 +51,11 @@ void newPatient(Clinic& clinic) {
     std::string name = readLine(std::cin, std::cout, "Name: ", false);
     std::string address = readLine(std::cin, std::cout, "Address: ", true);
     std::string condition = readLine(std::cin, std::cout, "Condition: ", true);
+    std::string insurance = readLine(std::cin, std::cout, "Insurance (blank for none): ", true);
     int age = readInt(std::cin, std::cout, "Age: ", 0, 130);
     double height = readDouble(std::cin, std::cout, "Height (inches): ", 1, 120);
     double weight = readDouble(std::cin, std::cout, "Weight (pounds): ", 1, 1500);
-    Patient& p = clinic.addPatient(name, address, condition, age, height, weight);
+    Patient& p = clinic.addPatient(name, address, condition, insurance, age, height, weight);
 
     std::string doctorName = readLine(std::cin, std::cout, "Doctor name (blank to skip): ", true);
     if (!doctorName.empty()) {
@@ -70,8 +73,21 @@ void bookAppointment(Clinic& clinic) {
     Doctor* d = clinic.findDoctorByName(doctorName);
     if (!d) { std::cout << "No doctor named " << doctorName << ".\n"; return; }
     Date date = readDate(std::cin, std::cout, "Date (YYYY-MM-DD): ");
-    Procedure procedure = readProcedure();
-    std::cout << "Booked: " << clinic.scheduleAppointment(*p, *d, date, procedure).toString() << '\n';
+    Time time = readTime(std::cin, std::cout, "Time (HH:MM, 24-hour): ");
+    Procedure procedure = readProcedure(*d);
+    Event& event = clinic.scheduleAppointment(*p, *d, date, time, procedure);
+    std::cout << "Booked: " << event.toString() << '\n';
+    std::cout << p->getName() << " now owes $" << std::fixed << std::setprecision(2)
+              << p->getAmountDue() << '\n';
+}
+
+void recordPayment(Clinic& clinic) {
+    int id = readInt(std::cin, std::cout, "Patient number (#): ", 1, 1000000);
+    Patient* p = clinic.findPatient(id);
+    if (!p) { std::cout << "No patient #" << id << ".\n"; return; }
+    std::cout << p->getName() << " owes $" << std::fixed << std::setprecision(2) << p->getAmountDue() << '\n';
+    p->makePayment(readDouble(std::cin, std::cout, "Payment amount: $", 0.01, 1000000));
+    std::cout << "Now owes $" << p->getAmountDue() << '\n';
 }
 
 }  // namespace
@@ -87,10 +103,11 @@ int main() {
                   << "3) Search by Name     4) Search by Date\n"
                   << "5) New Patient        6) Book Appointment\n"
                   << "7) List Doctors       8) Directory (everyone)\n"
-                  << "9) Monthly Revenue   10) Save   11) Load\n"
+                  << "9) Monthly Revenue   10) Record Payment\n"
+                  << "11) Save             12) Load\n"
                   << "0) Quit\n";
         try {
-            choice = readInt(std::cin, std::cout, "> ", 0, 11);
+            choice = readInt(std::cin, std::cout, "> ", 0, 12);
             switch (choice) {
                 case 1: printList(clinic.listPatients()); break;
                 case 2: printList(clinic.listCalendar()); break;
@@ -110,8 +127,9 @@ int main() {
                               << clinic.monthlyRevenue(year, month) << '\n';
                     break;
                 }
-                case 10: clinic.save(SAVE_FOLDER); std::cout << "Saved.\n"; break;
-                case 11: clinic.load(SAVE_FOLDER); std::cout << "Loaded.\n"; break;
+                case 10: recordPayment(clinic); break;
+                case 11: clinic.save(SAVE_FOLDER); std::cout << "Saved.\n"; break;
+                case 12: clinic.load(SAVE_FOLDER); std::cout << "Loaded.\n"; break;
                 default: break;   // 0 = quit
             }
         } catch (const ClinicError& e) {
