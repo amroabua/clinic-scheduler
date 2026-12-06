@@ -9,3 +9,11 @@ clinic
 .vs/
 *.user
 .DS_Store
+
+# Save files written by the console app
+/doctors.txt
+/patients.txt
+/events.txt
+*.gcda
+*.gcno
+clinic_tests
