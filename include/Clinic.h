@@ -49,6 +49,7 @@ public:
 
     // ---- Lists and searches (GUI buttons) ----
     std::vector<Patient*> listPatients();              // "List Patients", A-Z
+    std::vector<Doctor*> listDoctors();                // "List Doctors", A-Z
     std::vector<Event*> listCalendar();                // "List Calendar", by date and time
     std::vector<Patient*> searchByName(const std::string& query);   // partial, any case
     std::vector<Event*> searchByDate(const Date& date);             // appointments that day

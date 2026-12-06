@@ -22,7 +22,7 @@ g++ -std=c++17 -Iinclude src/*.cpp tests/test_main.cpp -o clinic_tests
 ./clinic_tests
 ```
 
-The program starts with two sample doctors and two sample patients, so every menu option has something to show. The tests print `PASS` for each of the 35 tests, then `35 tests, 356 checks, 0 failure(s)`.
+The program starts with two sample doctors and two sample patients, so every menu option has something to show. Every step lists the choices on screen, and you pick by number. The tests print `PASS` for each of the 36 tests, then `36 tests, 361 checks, 0 failure(s)`.
 
 On Windows, use the same commands in a terminal with g++ installed (for example MinGW), and run `clinic.exe`. In Visual Studio, add every file in `src` plus `app/main.cpp` to an empty C++ project, add the `include` folder to the include directories, and set the language standard to C++17.
 
@@ -83,7 +83,7 @@ Full details of every class and method are in [`docs/API.md`](docs/API.md).
 
 ## Testing
 
-35 tests with 356 checks, all passing, cover 97% of the code. See [`docs/TEST_REPORT.md`](docs/TEST_REPORT.md) for what each test checks and the full coverage report.
+36 tests with 361 checks, all passing, cover 97% of the code. See [`docs/TEST_REPORT.md`](docs/TEST_REPORT.md) for what each test checks and the full coverage report.
 
 ## Project layout
 

@@ -154,6 +154,15 @@ std::vector<Patient*> Clinic::listPatients() {
     return result;
 }
 
+std::vector<Doctor*> Clinic::listDoctors() {
+    std::vector<Doctor*> result;
+    for (Doctor& d : doctors) result.push_back(&d);
+    mergeSort(result, [](const Doctor* a, const Doctor* b) {
+        return toLower(a->getName()) < toLower(b->getName());
+    });
+    return result;
+}
+
 std::vector<Event*> Clinic::listCalendar() {
     std::vector<Event*> result;
     for (Event& e : events) result.push_back(&e);

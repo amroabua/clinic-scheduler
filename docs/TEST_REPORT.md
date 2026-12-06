@@ -4,10 +4,10 @@
 
 | | |
 |---|---|
-| Test cases | **35** |
-| Individual checks | **356** |
-| Passed | **35 of 35** (0 failures) |
-| Line coverage of the classes | **97%** (733 of 754 lines) |
+| Test cases | **36** |
+| Individual checks | **361** |
+| Passed | **36 of 36** (0 failures) |
+| Line coverage of the classes | **97%** (756 of 779 lines) |
 | Compiler warnings (`-Wall -Wextra`) | **0** |
 | Compilers tested | g++ 13.3 (Linux), Apple clang (macOS) |
 
@@ -62,6 +62,7 @@ PASS  clinic_assign_doctor (6 checks)
 PASS  clinic_schedule (8 checks)
 PASS  clinic_schedule_full_day (3 checks)
 PASS  clinic_lists_and_searches (16 checks)
+PASS  clinic_list_doctors (5 checks)
 PASS  clinic_find (6 checks)
 PASS  clinic_directory_polymorphism (5 checks)
 PASS  clinic_monthly_revenue (4 checks)
@@ -76,7 +77,7 @@ PASS  input_read_double (3 checks)
 PASS  input_read_line (4 checks)
 PASS  input_read_date (3 checks)
 PASS  input_read_time (2 checks)
-35 tests, 356 checks, 0 failure(s)
+36 tests, 361 checks, 0 failure(s)
 ```
 
 ## What each test checks
@@ -126,6 +127,7 @@ PASS  input_read_time (2 checks)
 | `clinic_booking_rules` | 12 | Booking adds the price to the amount due; a doctor can't be booked for a procedure they don't do; no double-booking at the same date and time; a different time or doctor is fine; invalid times throw; failed bookings don't charge; the calendar sorts by date and then time; insurance text is validated. |
 | `clinic_schedule_full_day` | 3 | The 9th appointment for one doctor on one day throws `ScheduleFullError`; another doctor or day still works. |
 | `clinic_lists_and_searches` | 16 | Patients listed A to Z ignoring case; partial name search in any case; calendar order; search by date; one patient's appointments. |
+| `clinic_list_doctors` | 5 | Doctors are listed A to Z ignoring case; an empty clinic gives an empty list. |
 | `clinic_find` | 6 | Finding patients by number and doctors by license or name (any case); `nullptr` when not found. |
 | `clinic_directory_polymorphism` | 5 | `allPeople()` returns patients and doctors as `Person*`; `directory()` uses each one's own `display()`. |
 | `clinic_monthly_revenue` | 4 | The recursive revenue total counts only the requested month and year; an empty month gives $0. |
@@ -166,9 +168,9 @@ include/Event.h                                  7        7   100%
 include/Exceptions.h                             5        5   100%
 include/Patient.h                               20       20   100%
 include/Person.h                                 6        6   100%
-include/Roster.h                               100       94    94%   22,22,22,22,42,48
-include/Sort.h                                  96       86    89%   18-20,23-26,28-30
-src/Clinic.cpp                                 281      276    98%   155,162,178,186,193
+include/Roster.h                               102       96    94%   22,22,22,22,42,48
+include/Sort.h                                 112      101    90%   18-20,23-26,26,28-30
+src/Clinic.cpp                                 288      282    97%   155,164,171,187,195,202
 src/ClockTime.cpp                               20       20   100%
 src/Date.cpp                                    35       35   100%
 src/Doctor.cpp                                  42       42   100%
@@ -178,7 +180,7 @@ src/Patient.cpp                                 30       30   100%
 src/Person.cpp                                   4        4   100%
 src/Procedure.cpp                               22       22   100%
 ------------------------------------------------------------------------------
-TOTAL                                          754      733    97%
+TOTAL                                          779      756    97%
 ```
 
 Sixteen of the nineteen files have 100% coverage.
@@ -186,7 +188,7 @@ Sixteen of the nineteen files have 100% coverage.
 ### About the lines not covered
 
 - **`Roster.h` and `Sort.h`:** these are templates. gcov counts each version the compiler makes (one for `Patient`, one for `Doctor`, one for `Event`, and so on) separately. Every line is run by at least one version, but some versions never need every line. For example, `Clinic` checks `isFull()` before it calls `Roster<Patient>::add()`, so that version's "roster full" line can't run. The `Roster<int>` version in the tests does run it.
-- **`Clinic.cpp` lines 155, 162, 178, 186 and 193:** these are closing braces `}`. g++ adds hidden cleanup code there for exceptions, and gcov reports it as a line.
+- **`Clinic.cpp` lines 155, 164, 171, 187, 195 and 202:** these are closing braces `}`. g++ adds hidden cleanup code there for exceptions, and gcov reports it as a line.
 
 ### What is excluded
 

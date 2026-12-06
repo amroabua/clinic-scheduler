@@ -527,6 +527,17 @@ TEST(clinic_lists_and_searches) {
     CHECK(janes[0]->getProcedure() == Procedure::Surgery);
 }
 
+TEST(clinic_list_doctors) {
+    Sample s;
+    s.clinic.addDoctor("adams", "", "GA-3", "Pediatrics", ALL);
+    std::vector<Doctor*> docs = s.clinic.listDoctors();
+    CHECK(docs.size() == 3);
+    CHECK(docs[0]->getName() == "adams");   // A-Z ignoring case
+    CHECK(docs[1] == s.lee);
+    CHECK(docs[2] == s.smith);
+    CHECK(Clinic().listDoctors().empty());
+}
+
 TEST(clinic_find) {
     Sample s;
     CHECK(s.clinic.findPatient(2) == s.john);

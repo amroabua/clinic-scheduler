@@ -116,12 +116,13 @@ If it throws, nothing is booked and nothing is charged.
 | Method | Returns | GUI button |
 |---|---|---|
 | `std::vector<Patient*> listPatients()` | All patients, A to Z by name (ignoring case) | List Patients |
+| `std::vector<Doctor*> listDoctors()` | All doctors, A to Z by name (ignoring case) | List Doctors |
 | `std::vector<Event*> listCalendar()` | All appointments, by date then time | List Calendar |
 | `std::vector<Patient*> searchByName(const std::string& query)` | Patients whose name contains `query` (any case), A to Z | Search by Name |
 | `std::vector<Event*> searchByDate(const Date& date)` | Appointments on that date | Search by Date |
 | `std::vector<Event*> appointmentsFor(const Patient& patient)` | One patient's appointments, by date then time | (patient details) |
 | `std::vector<const Person*> allPeople() const` | Every patient, then every doctor, as `Person*` | |
-| `std::string directory() const` | One line per person, e.g. `Doctor: Dr. Lee \| ...`, made by calling `display()` on each | List Doctors / print area |
+| `std::string directory() const` | One line per person, e.g. `Doctor: Dr. Lee \| ...`, made by calling `display()` on each | Directory |
 
 Sorting uses the recursive `mergeSort` (section 11), which keeps items with equal keys in their original order.
 
