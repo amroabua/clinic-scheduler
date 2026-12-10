@@ -22,7 +22,14 @@ g++ -std=c++17 -Iinclude src/*.cpp tests/test_main.cpp -o clinic_tests
 ./clinic_tests
 ```
 
-The program starts with two sample doctors and two sample patients, so every menu option has something to show. Every step lists the choices on screen, and you pick by number. The tests print `PASS` for each of the 36 tests, then `36 tests, 361 checks, 0 failure(s)`.
+The program starts with two sample doctors and two sample patients, so every menu option has something to show. Every step lists the choices on screen, and you pick by number. The tests print `PASS` for each of the 36 tests, then `36 tests, 362 checks, 0 failure(s)`.
+
+**Run the GUI version** (needs wxWidgets 3.2: `brew install wxwidgets` on macOS, `sudo apt install libwxgtk3.2-dev` on Ubuntu)
+```
+g++ -std=c++17 -Iinclude $(wx-config --cxxflags) gui/UtilityWindow.cpp src/*.cpp $(wx-config --libs) -o clinic_gui
+./clinic_gui
+```
+The window has a button for each task. Prompts appear in the Output area: type your answer in the Input box and press Enter.
 
 On Windows, use the same commands in a terminal with g++ installed (for example MinGW), and run `clinic.exe`. In Visual Studio, add every file in `src` plus `app/main.cpp` to an empty C++ project, add the `include` folder to the include directories, and set the language standard to C++17.
 
@@ -71,7 +78,7 @@ Full details of every class and method are in [`docs/API.md`](docs/API.md).
 | Recursion | the merge sort (`Sort.h`) and the monthly revenue total (`Clinic.cpp`) |
 | Exceptions | `ClinicError` and its subclasses for full schedules, bad input and file problems |
 | File operations | `Clinic::save` and `Clinic::load` |
-| User interface | console menu in `app/main.cpp`; GUI to follow |
+| User interface | console menu in `app/main.cpp`; wxWidgets window in `gui/UtilityWindow.cpp` |
 
 ## Rules the program enforces
 
@@ -83,7 +90,7 @@ Full details of every class and method are in [`docs/API.md`](docs/API.md).
 
 ## Testing
 
-36 tests with 361 checks, all passing, cover 97% of the code. See [`docs/TEST_REPORT.md`](docs/TEST_REPORT.md) for what each test checks and the full coverage report.
+36 tests with 362 checks, all passing, cover 97% of the code. See [`docs/TEST_REPORT.md`](docs/TEST_REPORT.md) for what each test checks and the full coverage report.
 
 ## Project layout
 
@@ -91,8 +98,9 @@ Full details of every class and method are in [`docs/API.md`](docs/API.md).
 include/   header files (.h) for every class
 src/       class code (.cpp)
 app/       main.cpp: the console menu
+gui/       UtilityWindow.cpp: the wxWidgets window
 tests/     test_main.cpp: the unit tests
-docs/      API reference and test report
+docs/      API reference, test report and the system documentation PDF
 ```
 
-`CMakeLists.txt` is included for anyone who prefers CMake or an IDE that uses it (such as CLion). It isn't needed to build or run the program.
+`CMakeLists.txt` is included for anyone who prefers CMake or an IDE that uses it (such as CLion). It builds the console program and the tests, and the GUI too when wxWidgets is installed. It isn't needed to build or run the program.

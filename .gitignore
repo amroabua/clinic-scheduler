@@ -4,6 +4,7 @@ cmake-build-*/
 *.obj
 *.exe
 clinic
+clinic_gui
 clinic_tests
 .vscode/
 .idea/

@@ -37,20 +37,8 @@ std::string cell(const std::string& text, std::size_t width) {
     return text + std::string(width - text.size() + 1, ' ');
 }
 
-// Clears the terminal and moves the cursor to the top-left.
-// Uses ANSI escape codes, which Mac, Linux and Windows 10+ terminals understand.
-void clearScreen() {
-    std::cout << "\033[2J\033[H" << std::flush;
-}
-
 void heading(const std::string& title) {
     std::cout << "\n--- " << title << " ---\n";
-}
-
-void pause() {
-    std::cout << "\nPress Enter to go back to the menu...";
-    std::string ignored;
-    std::getline(std::cin, ignored);
 }
 
 // ---------- tables ----------
@@ -212,17 +200,6 @@ void monthlyRevenue(Clinic& clinic) {
               << " from " << inMonth.size() << " appointment(s)\n";
 }
 
-void showMenu() {
-    std::cout << "================ Clinic Scheduler ================\n"
-              << "  1  List patients             7  Book an appointment\n"
-              << "  2  List doctors              8  Record a payment\n"
-              << "  3  Appointment calendar      9  Monthly revenue\n"
-              << "  4  Find a patient by name   10  Everyone (directory)\n"
-              << "  5  Appointments on a date   11  Save to files\n"
-              << "  6  Add a new patient        12  Load from files\n"
-              << "  0  Quit\n";
-}
-
 void seed(Clinic& clinic) {
     Doctor& smith = clinic.addDoctor("Smith", "12 Peachtree St", "GA-10234", "Family Medicine",
                                      {Procedure::Checkup, Procedure::BloodTest, Procedure::Vaccination});
@@ -318,6 +295,7 @@ class WxTextCtrlCinBuf : public std::streambuf
             // Read text from the input box and append '\n' like a standard console
             buffer = inputCtrl->GetValue().ToStdString() + "\n";
             inputCtrl->Clear();
+            std::cout << buffer;   // show the answer after its prompt, like a terminal
 
             setg(buffer.data(), buffer.data(), buffer.data() + buffer.size());
             return traits_type::to_int_type(*gptr());
@@ -340,7 +318,7 @@ Post-Condition: a wxFrame window displayed on the computer screen.
 class appWindow : public wxFrame
 {
     public:
-        explicit appWindow(const std::string& title) : wxFrame(nullptr, wxID_ANY, title, wxDefaultPosition, wxSize(900, 600))
+        explicit appWindow(const std::string& title) : wxFrame(nullptr, wxID_ANY, title, wxDefaultPosition, wxSize(1100, 720))
         {
 
             // Create a main panel to hold all controls cleanly
@@ -379,7 +357,9 @@ class appWindow : public wxFrame
             wxStaticText* inputLabel = new wxStaticText(panel, wxID_ANY, "Input:");
             inputField = new wxTextCtrl(panel, wxID_ANY, "", wxDefaultPosition, wxDefaultSize, wxTE_PROCESS_ENTER);
             wxStaticText* outputLabel = new wxStaticText(panel, wxID_ANY, "Output:");
-            outputField = new wxTextCtrl(panel, wxID_ANY, "", wxDefaultPosition, wxDefaultSize, wxTE_MULTILINE | wxTE_READONLY);
+            outputField = new wxTextCtrl(panel, wxID_ANY, "", wxDefaultPosition, wxDefaultSize, wxTE_MULTILINE | wxTE_READONLY | wxTE_DONTWRAP | wxHSCROLL);
+            // Fixed-width font so the table columns line up
+            outputField->SetFont(wxFont(wxFontInfo(10).Family(wxFONTFAMILY_TELETYPE)));
 
             coutRedirect = new wxStreamToTextRedirector(outputField);
             cinBuf = new WxTextCtrlCinBuf(inputField);
@@ -390,8 +370,8 @@ class appWindow : public wxFrame
             textField->Add(outputLabel, 0, wxLEFT | wxTOP, 8);
             textField->Add(outputField, 1, wxEXPAND | wxALL, 8);
 
-            mainField->Add(buttonField, 1, wxEXPAND | wxALL, 10);
-            mainField->Add(textField, 1, wxEXPAND | wxALL, 10);
+            mainField->Add(buttonField, 0, wxEXPAND | wxALL, 10);
+            mainField->Add(textField, 3, wxEXPAND | wxALL, 10);
             panel->SetSizer(mainField);
 
             listPatientsButton->Bind(wxEVT_BUTTON, &appWindow::appListPatients, this);
@@ -554,6 +534,19 @@ class officeCalendar : public wxApp
             appWindow* frame = new appWindow("Clinic Admin Utility");
             frame->Show(true);
             return true;
+        }
+
+        // Called by wxWidgets when a button's handler throws. A ClinicError
+        // (bad input, full schedule, missing save file...) is shown in a message
+        // box and the program keeps running instead of closing.
+        bool OnExceptionInMainLoop() override
+        {
+            try {
+                throw;   // re-throw the current exception to find out what it is
+            } catch (const ClinicError& e) {
+                wxMessageBox(e.what(), "Can't do that", wxOK | wxICON_WARNING);
+                return true;   // keep running
+            }
         }
 };
 

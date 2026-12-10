@@ -24,7 +24,7 @@ add_library(clinic_core
 )
 target_include_directories(clinic_core PUBLIC include)
 
-# Console app (temporary front end until the GUI is ready).
+# Console app: runs anywhere with just a compiler.
 add_executable(clinic app/main.cpp)
 target_link_libraries(clinic PRIVATE clinic_core)
 
@@ -33,3 +33,11 @@ enable_testing()
 add_executable(clinic_tests tests/test_main.cpp)
 target_link_libraries(clinic_tests PRIVATE clinic_core)
 add_test(NAME clinic_tests COMMAND clinic_tests)
+
+# GUI (optional): only built if wxWidgets is installed.
+find_package(wxWidgets COMPONENTS core base QUIET)
+if(wxWidgets_FOUND)
+    include(${wxWidgets_USE_FILE})
+    add_executable(clinic_gui gui/UtilityWindow.cpp)
+    target_link_libraries(clinic_gui PRIVATE clinic_core ${wxWidgets_LIBRARIES})
+endif()

@@ -5,9 +5,9 @@
 | | |
 |---|---|
 | Test cases | **36** |
-| Individual checks | **361** |
+| Individual checks | **362** |
 | Passed | **36 of 36** (0 failures) |
-| Line coverage of the classes | **97%** (756 of 779 lines) |
+| Line coverage of the classes | **97%** (758 of 781 lines) |
 | Compiler warnings (`-Wall -Wextra`) | **0** |
 | Compilers tested | g++ 13.3 (Linux), Apple clang (macOS) |
 
@@ -68,7 +68,7 @@ PASS  clinic_directory_polymorphism (5 checks)
 PASS  clinic_monthly_revenue (4 checks)
 PASS  clinic_save_and_load (21 checks)
 PASS  clinic_save_errors (2 checks)
-PASS  clinic_load_errors (75 checks)
+PASS  clinic_load_errors (76 checks)
 PASS  clinic_load_too_many_events (1 checks)
 PASS  clinic_save_to_current_folder_name (1 checks)
 PASS  clinic_clear (4 checks)
@@ -77,7 +77,7 @@ PASS  input_read_double (3 checks)
 PASS  input_read_line (4 checks)
 PASS  input_read_date (3 checks)
 PASS  input_read_time (2 checks)
-36 tests, 361 checks, 0 failure(s)
+36 tests, 362 checks, 0 failure(s)
 ```
 
 ## What each test checks
@@ -139,7 +139,7 @@ PASS  input_read_time (2 checks)
 |---|---|---|
 | `clinic_save_and_load` | 21 | Everything survives a save and load: names, addresses, insurance, amount due after a payment, dates, doctor assignments, doctors' procedure lists, appointment times and revenue. Old data is replaced. New patients continue numbering after the loaded ones. |
 | `clinic_save_errors` | 2 | Saving to, or loading from, a folder that doesn't exist throws `FileError`. |
-| `clinic_load_errors` | 75 | 24 damaged-file cases, one per kind of problem (wrong field count, bad numbers, bad dates and times, unknown doctor, patient or procedure, duplicate patient numbers, negative amount due, missing files). Each must throw `FileError` and leave the clinic empty. Also checks that a good file with blank lines loads, and that loading doesn't charge appointments a second time. |
+| `clinic_load_errors` | 76 | 24 damaged-file cases, one per kind of problem (wrong field count, bad numbers, bad dates and times, unknown doctor, patient or procedure, duplicate patient numbers, negative amount due, missing files). Each must throw `FileError`. A damaged file leaves the clinic empty rather than half-loaded, and a missing file leaves the existing data untouched. Also checks that a good file with blank lines loads, and that loading doesn't charge appointments a second time. |
 | `clinic_load_too_many_events` | 1 | A file with more than 500 appointments throws `FileError`. |
 | `clinic_save_to_current_folder_name` | 1 | An empty folder name saves to and loads from the current folder. |
 
@@ -170,7 +170,7 @@ include/Patient.h                               20       20   100%
 include/Person.h                                 6        6   100%
 include/Roster.h                               102       96    94%   22,22,22,22,42,48
 include/Sort.h                                 112      101    90%   18-20,23-26,26,28-30
-src/Clinic.cpp                                 288      282    97%   155,164,171,187,195,202
+src/Clinic.cpp                                 290      284    97%   155,164,171,187,195,202
 src/ClockTime.cpp                               20       20   100%
 src/Date.cpp                                    35       35   100%
 src/Doctor.cpp                                  42       42   100%
@@ -180,7 +180,8 @@ src/Patient.cpp                                 30       30   100%
 src/Person.cpp                                   4        4   100%
 src/Procedure.cpp                               22       22   100%
 ------------------------------------------------------------------------------
-TOTAL                                          779      756    97%
+TOTAL                                          781      758    97%
+------------------------------------------------------------------------------
 ```
 
 Sixteen of the nineteen files have 100% coverage.
@@ -192,7 +193,7 @@ Sixteen of the nineteen files have 100% coverage.
 
 ### What is excluded
 
-`app/main.cpp` is not part of the coverage figure. It is only the console menu: it reads from the keyboard and calls the `Clinic` methods tested above. The input checking it relies on is in `InputUtils.cpp`, which is fully tested.
+`app/main.cpp` and `gui/UtilityWindow.cpp` are not part of the coverage figure. They are only the console menu and the window: they read input and call the `Clinic` methods tested above. The input checking they rely on is in `InputUtils.cpp`, which is fully tested. Both were tested by hand.
 
 ### Reproducing the coverage numbers
 

@@ -148,7 +148,7 @@ Sorting uses the recursive `mergeSort` (section 11), which keeps items with equa
 Writes `doctors.txt`, `patients.txt` and `events.txt` into `folder`. An empty string means the current folder. Throws `FileError` if a file can't be written.
 
 #### `void load(const std::string& folder)`
-Clears the clinic, then reads the three files from `folder`. Throws `FileError` if a file is missing or a line is damaged. The message names the file and line number, e.g. `patients.txt line 3: bad number`. If loading fails, the clinic is left empty rather than half-loaded.
+Replaces everything in the clinic with the three files in `folder`. Throws `FileError` if a file is missing or a line is damaged. The message names the file and line number, e.g. `patients.txt line 3: bad number`. If a file is missing, nothing is changed. If a file is damaged, the clinic is left empty rather than half-loaded.
 
 ### Other
 

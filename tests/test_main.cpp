@@ -682,11 +682,14 @@ TEST(clinic_load_errors) {
     expectBadLoad("ev_procedure", doc, pat, "1|GA-1|2026-12-01|09:00|42\n");
     expectBadLoad("ev_number", doc, pat, "x|GA-1|2026-12-01|09:00|0\n");
 
-    // Missing files.
+    // Missing files: an error, and the data already loaded is kept.
     {
         TempFolder folder("missing_patients");
         folder.write("doctors.txt", doc);
-        CHECK_THROWS(FileError, Clinic().load(folder.str()));
+        Clinic clinic;
+        clinic.addDoctor("Keep", "", "K-1", "", {});
+        CHECK_THROWS(FileError, clinic.load(folder.str()));
+        CHECK(clinic.findDoctor("K-1") != nullptr);
     }
     {
         TempFolder folder("missing_events");

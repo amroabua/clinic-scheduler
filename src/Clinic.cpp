@@ -271,6 +271,10 @@ void Clinic::save(const std::string& folder) const {
 }
 
 void Clinic::load(const std::string& folder) {
+    // Make sure all three files are there before throwing anything away,
+    // so pressing Load by mistake doesn't wipe the clinic.
+    for (const char* name : {"doctors.txt", "patients.txt", "events.txt"})
+        openForRead(joinPath(folder, name));
     clear();
     try {
         loadFiles(folder);

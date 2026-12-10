@@ -74,7 +74,8 @@ public:
     // Writes doctors.txt, patients.txt and events.txt into folder. Throws FileError.
     void save(const std::string& folder) const;
     // Replaces everything with the contents of folder. Throws FileError.
-    // If loading fails part-way, the clinic is left empty.
+    // If a file is missing, nothing changes. If a file is damaged, the
+    // clinic is left empty rather than half-loaded.
     void load(const std::string& folder);
 
     void clear();
